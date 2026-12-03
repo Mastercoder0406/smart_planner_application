@@ -16,6 +16,8 @@ from elevation import calculate_slope_percent
 from obstacle_store import ensure_obstacle_columns, active_obstacles, add_obstacle, resolve_obstacle, list_active_obstacles
 from weather import fetch_weather
 from region_config import REGION
+from instructions import build_instructions
+from mobile_api import init_mobile, simplify_coords
 from route_stats import (edge_to_coords as _rs_edge_to_coords, route_to_coords as _rs_route_to_coords,
                          build_route_segments as _rs_build_segments, get_route_bounds as _rs_bounds, compute_route_stats)
 
@@ -30,9 +32,8 @@ import os
 app = Flask(__name__)
 #login manager
 
-app.secret_key = os.getenv("SECRET_KEY", "change-this-secret")
-app.config["SECRET_KEY"] = "super-secret-key"
-app.secret_key = app.config["SECRET_KEY"]
+app.secret_key = os.getenv("SECRET_KEY") or os.urandom(24).hex()   # set SECRET_KEY in production so sessions survive restarts
+app.config["SECRET_KEY"] = app.secret_key
 
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -881,6 +882,9 @@ def get_route():
             segments = build_route_segments(G, route, edge_getter)
             route_bounds = get_route_bounds(route_coords)
             risk_info = RISK.route_risk(G, route, edge_getter, recent_obstacles)
+            steps = build_instructions(G, route, edge_getter, steep_pct=float(user_profile.get("max_slope") or 6.0))
+            if data.get("mobile"):
+                route_coords = simplify_coords(route_coords)
 
             return jsonify({
                 "risk": risk_info,
@@ -891,6 +895,7 @@ def get_route():
                 "weather_status": weather_info["status"],
                 "mode_used": cost_func.mode,
                 "segments": segments,
+                "steps": steps,
                 "bounds": route_bounds
             })
 
@@ -1058,5 +1063,8 @@ def get_recent_routes():
 
 # --- END OF DASHBOARD ROUTES ---
 
+init_mobile(app)   # PWA routes: /m, /manifest.webmanifest, /sw.js, /health
+
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "5000")),
+            debug=os.getenv("FLASK_DEBUG", "0") == "1")

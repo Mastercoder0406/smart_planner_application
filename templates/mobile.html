@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F2A3A">
+<meta name="mobile-web-app-capable" content="yes">
+<title>SmartPlanner</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='pwa/icons/apple-touch-icon.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='pwa/vendor/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='pwa/app.css') }}">
+</head>
+<body>
+<div id="map" aria-label="Map"></div>
+<div id="offline" role="status" hidden>No connection. Showing your last route.</div>
+
+<section id="nav" hidden aria-live="polite">
+  <p id="nav-dist"></p><p id="nav-text"></p><p id="nav-warn"></p>
+  <div class="row"><button id="mute" class="ghost" aria-pressed="false">Voice on</button><button id="stop" class="ghost">Stop</button></div>
+</section>
+<button id="report" hidden>Report obstacle</button>
+
+<main id="sheet">
+  <div id="plan">
+    <div class="field"><label for="from">From</label><input id="from" autocomplete="off" placeholder="Search or tap the map">
+      <button id="locate" class="ghost" aria-label="Use my location">My location</button><ul id="sug-from" class="sug"></ul></div>
+    <div class="field"><label for="to">To</label><input id="to" autocomplete="off" placeholder="Search or tap the map"><ul id="sug-to" class="sug"></ul></div>
+    <details><summary>Mobility settings</summary>
+      <label for="slope">Steepest slope you can manage: <b id="slope-v">6</b>%</label>
+      <input id="slope" type="range" min="1" max="12" value="6">
+      <label class="check"><input id="gravel" type="checkbox" checked> Avoid gravel and rough surfaces</label>
+    </details>
+    <button id="go" class="primary">Find routes</button>
+    <button id="demo" class="link" hidden></button>
+    <p id="status" role="status"></p>
+  </div>
+  <div id="result" hidden>
+    <div id="cards" role="group" aria-label="Route options"></div>
+    <div id="summary"></div>
+    <button id="begin" class="primary">Start walking</button>
+    <ol id="steps"></ol>
+    <button id="back" class="link">Change places</button>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="rep-dlg"><h2>What is in the way?</h2>
+  <button data-t="stairs">Steps, no ramp</button><button data-t="broken_surface">Broken pavement</button>
+  <button data-t="blocked_path">Path blocked</button><button data-t="construction">Construction</button>
+  <button data-t="other">Something else</button><button id="rep-cancel" class="ghost">Cancel</button>
+</dialog>
+<script src="{{ url_for('static', filename='pwa/vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='pwa/app.js') }}"></script>
+</body>
+</html>
