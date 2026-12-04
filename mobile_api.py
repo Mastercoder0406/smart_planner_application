@@ -43,9 +43,4 @@ def health():
 
 
 def init_mobile(app):
-    app.register_blueprint(bp)
-    try:                                            # gzip JSON/JS/CSS if flask-compress is installed
-        from flask_compress import Compress
-        Compress(app)
-    except ImportError:
-        pass
+    app.register_blueprint(bp)          # no response compression here: the host (Render) already gzips at its edge
