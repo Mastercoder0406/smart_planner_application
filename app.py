@@ -16,8 +16,14 @@ from elevation import calculate_slope_percent
 from obstacle_store import ensure_obstacle_columns, active_obstacles, add_obstacle, resolve_obstacle, list_active_obstacles
 from weather import fetch_weather
 from region_config import REGION
+import time
+from graph_snapshot import load_snapshot, save_snapshot
 from instructions import build_instructions
 from mobile_api import init_mobile, simplify_coords
+import os
+os.environ.setdefault("TZ", "Asia/Kolkata")   # risk model uses local hour; cloud servers default to UTC
+if hasattr(time, "tzset"):
+    time.tzset()
 from route_stats import (edge_to_coords as _rs_edge_to_coords, route_to_coords as _rs_route_to_coords,
                          build_route_segments as _rs_build_segments, get_route_bounds as _rs_bounds, compute_route_stats)
 
@@ -182,25 +188,34 @@ print(f"Loading map data for {REGION['name']} (first run downloads from OpenStre
 # OSMnx keeps only a short default tag list: add the accessibility tags the routing uses.
 ox.settings.useful_tags_way = sorted(set(ox.settings.useful_tags_way) | set(EXTRA_OSM_TAGS))
 
-G = ox.graph_from_point(
-    center_point,
-    dist=REGION["dist"],
-    dist_type="bbox",
-    network_type="walk",
-    simplify=True,
-    retain_all=False
-)
+GRAPH_SNAPSHOT = os.path.join("cache", "graph_snapshot.pkl")
+_SIG = {"center": list(REGION["center"]), "dist": REGION["dist"], "network": "walk"}
+_snap = None if os.getenv("REBUILD_GRAPH", "0") == "1" else load_snapshot(GRAPH_SNAPSHOT, _SIG)
 
-print("Map data loaded successfully!")
-
-print("Adding accessibility data to the graph (OSM tags + elevation)...")
-_annot = annotate_edges(G)
-_elev = enrich_graph_with_elevation(
-    G,
-    cache_path=os.path.join("cache", "elevation_cache.json"),
-    offline=os.getenv("ELEVATION_OFFLINE", "0") == "1",
-    max_seconds=int(os.getenv("ELEVATION_MAX_SECONDS", "1500")),   # first run in a dense city needs minutes
-)
+if _snap:   # exact graph you tested with: no download, starts in seconds
+    G, _annot, _elev = _snap["G"], _snap["annot"], _snap["elev"]
+    print(f"Loaded saved graph snapshot: {len(G.nodes)} nodes, {len(G.edges)} edges.")
+else:
+    G = ox.graph_from_point(
+        center_point,
+        dist=REGION["dist"],
+        dist_type="bbox",
+        network_type="walk",
+        simplify=True,
+        retain_all=False
+    )
+    print("Map data loaded successfully!")
+    print("Adding accessibility data to the graph (OSM tags + elevation)...")
+    _annot = annotate_edges(G)
+    _elev = enrich_graph_with_elevation(
+        G,
+        cache_path=os.path.join("cache", "elevation_cache.json"),
+        offline=os.getenv("ELEVATION_OFFLINE", "0") == "1",
+        max_seconds=int(os.getenv("ELEVATION_MAX_SECONDS", "1500")),   # first run in a dense city needs minutes
+    )
+    if os.getenv("SAVE_GRAPH", "0") == "1":
+        save_snapshot(GRAPH_SNAPSHOT, _SIG, G=G, annot=_annot, elev=_elev)
+        print("Graph snapshot saved to", GRAPH_SNAPSHOT)
 print(graph_quality_summary(G, _annot, _elev))
 
 

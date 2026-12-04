@@ -2,7 +2,7 @@
   "name": "SmartPlanner Accessible Navigation",
   "short_name": "SmartPlanner",
   "description": "Step-free, slope-aware walking routes with voice guidance.",
-  "start_url": "/m",
+  "start_url": "/map",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

@@ -1,15 +1,13 @@
 # Generated from the project's imports. Run `pip freeze` on your working machine and pin versions before deploying.
-Flask==3.1.3
-Flask-Login==0.6.3
+flask
+flask-login
 flask-compress
-osmnx==2.1.1
-networkx==3.7
+osmnx
+networkx
 shapely
 pandas
 scikit-learn
-joblib==1.6.0
+joblib
 requests
 gunicorn
 pytest
-geopandas==1.2.0
-numpy==2.5.4

@@ -1,32 +1,38 @@
-# SmartPlanner mobile app (PWA)
+# SmartPlanner mobile (PWA) - update 2
 
-Open `/m` on your phone. It is public (no login) and uses your existing `/get_route`, `/report_obstacle`, `/api/obstacles`, `/api/region`.
+The phone app is now your ORIGINAL map page (/map) with a phone layout added. Desktop (>820 px wide) is unchanged.
 
-## Run it on your phone (Phase 0)
-1. `pip install -r requirements.txt`
-2. `HOST=0.0.0.0 python app.py`  (debug is now off by default; `FLASK_DEBUG=1` turns it on)
-3. In a second terminal: `cloudflared tunnel --url http://localhost:5000` (or `ngrok http 5000`). Open the `https://...` address + `/m` on the phone.
-   Android Chrome only allows GPS and installation on HTTPS, which is why the tunnel is needed.
-4. Chrome menu > Add to Home screen. It launches full-screen.
+## 0. Delete these old files from update 1 (no longer used)
+- templates/mobile.html
+- static/pwa/app.js, static/pwa/app.css, static/pwa/vendor/   (whole folder)
 
-## What changed in your code
-- `app.py`: `/get_route` now also returns `steps` (turn-by-turn) and, when the request has `"mobile": true`, a simplified route line. Secret key now comes from the `SECRET_KEY` env var. `debug` is off by default. Three lines register the PWA routes.
-- New: `instructions.py`, `mobile_api.py`, `templates/mobile.html`, `static/pwa/*`, `tests/`.
-- The desktop site (`/`, `/map`, login, dashboards) is untouched.
+## 1. Make the server use YOUR graph (fixes the railway-crossing routes)
+Render downloaded fresh OpenStreetMap data, which can differ from what you tested with. Save your graph once, on your laptop:
 
-## Test checklist (do these outdoors, on the phone)
-- [ ] Demo route (CSMT to Marine Drive) shows three routes with different line styles
-- [ ] "My location" works; outside South Mumbai it refuses with a clear message
-- [ ] Start walking: spoken directions, banner distance counts down, vibration at turns
-- [ ] Walk 40 m off the route: it re-routes (at most once every 15 s)
-- [ ] Report obstacle shows a pin on the map afterwards
-- [ ] Airplane mode: red banner appears, last route is still shown
-- [ ] TalkBack (Android accessibility) can reach every control
+    PowerShell:  $env:SAVE_GRAPH="1"; python app.py
+    cmd.exe:     set SAVE_GRAPH=1 && python app.py
 
-## Known limits (be honest with the jury)
-- Screen must stay on while navigating (PWAs cannot track in the background). The app requests a screen wake lock.
-- Offline: shell, last route and previously viewed map tiles only. New routes need the server.
-- Place search uses Nominatim (needs internet; fair-use limits apply).
+Wait for "Graph snapshot saved to cache/graph_snapshot.pkl", stop the server, check a route looks right locally, then:
 
-## Before any public release
-Rotate the OpenWeather key (it is in git history via `.env`), add rate limiting to `/report_obstacle`, add token auth, host somewhere with a stable HTTPS URL, and cache the built graph (it is rebuilt from OSM on every start).
+    git add cache/graph_snapshot.pkl
+    git add .
+    git commit -m "Phone layout + graph snapshot"
+    git push
+
+Render redeploys and loads that exact graph (starts in seconds, no OSM or elevation download).
+To force a rebuild later: set REBUILD_GRAPH=1 (then SAVE_GRAPH=1 again on the laptop).
+If the Python or library versions on your laptop differ from requirements.txt, the snapshot is ignored and the app rebuilds; the logs say "Loaded saved graph snapshot" when it works.
+
+## 2. Render settings
+- Remove ELEVATION_OFFLINE (not needed once the snapshot loads).
+- Optional: TZ = Asia/Kolkata (the app now sets this itself).
+
+## 3. On the phone
+- Panel starts closed so the map is visible. "Options" opens it, "Calculate Routes" is always one tap away.
+- The "target" icon in the From box uses your GPS (refuses places outside South Mumbai).
+- Pins: drag a pin to move it, the X buttons in the From/To boxes remove them, "Clear routes" / "New trip" in the panel.
+- Long-press the map to report an obstacle.
+- When routes appear the panel opens on Route Details (scrollable) and the map re-centres on the visible area.
+
+## Known limits
+Offline: only pages and map tiles you already viewed. Free Render sleeps after ~15 min idle and resets obstacle reports on restart.

@@ -1,7 +1,7 @@
 """mobile_api.py - everything the installable PWA needs from Flask, kept out of app.py.
-Routes: /m (app), /manifest.webmanifest, /sw.js (root scope), /health.  Call init_mobile(app) once."""
+Routes: /m (redirects to /map), /manifest.webmanifest, /sw.js (root scope), /health.  Call init_mobile(app) once."""
 import os
-from flask import Blueprint, render_template, send_from_directory, jsonify, make_response
+from flask import Blueprint, redirect, send_from_directory, jsonify, make_response
 
 bp = Blueprint("mobile", __name__)
 PWA_DIR = os.path.join(os.path.dirname(__file__), "static", "pwa")
@@ -21,7 +21,7 @@ def simplify_coords(coords, tol_deg=2e-5):
 
 @bp.route("/m")
 def mobile_app():
-    return render_template("mobile.html")          # public on purpose: /get_route and /report_obstacle need no login
+    return redirect("/map")                      # the installable app IS your original map page
 
 
 @bp.route("/manifest.webmanifest")
