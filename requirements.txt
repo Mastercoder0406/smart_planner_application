@@ -1,12 +1,14 @@
-# Generated from the project's imports. Run `pip freeze` on your working machine and pin versions before deploying.
-flask
-flask-login
-osmnx
-networkx
-shapely
-pandas
-scikit-learn
-joblib
-requests
+# Exact versions from your working laptop (pip freeze) + gunicorn for Render. Do not add flask-compress.
+Flask==3.1.3
+Flask-Login==0.6.3
+geopandas==1.2.0
+joblib==1.6.0
+networkx==3.7
+numpy==2.5.4
+osmnx==2.1.1
+pandas==3.0.6
+requests==2.34.2
+requests-toolbelt==1.0.0
+scikit-learn==1.9.1
+shapely==2.2.0
 gunicorn
-pytest
