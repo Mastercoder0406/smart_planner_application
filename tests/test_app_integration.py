@@ -94,7 +94,7 @@ class AppEndToEnd(unittest.TestCase):
         for s in after["segments"]:                                         # no segment passes within 40 m of the obstacle
             self.assertGreaterEqual(point_to_segment_m(mid[0], mid[1], s["from"]["lat"], s["from"]["lng"], s["to"]["lat"], s["to"]["lng"]), 40.0)
         self.assertEqual(CLIENT.post(f"/resolve_obstacle/{oid}").status_code in (302, 401), True)   # login required
-        conn = sqlite3.connect("database.db"); import obstacle_store; obstacle_store.resolve_obstacle(conn, oid); conn.close()
+        import db, obstacle_store; conn = db.connect(); obstacle_store.resolve_obstacle(conn, oid); conn.close()
         self.assertEqual(route("accessible")["route"], base["route"])       # resolved report no longer affects routing
         self.assertEqual([o for o in CLIENT.get("/api/obstacles").get_json() if o["id"] == oid], [])
 

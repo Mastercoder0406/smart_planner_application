@@ -1,8 +1,11 @@
+{% set errors = errors or {} %}{% set form = form or {} %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F2A3A" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <title>Smart Planner | Login</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
@@ -13,28 +16,68 @@
       <p class="text-slate-400 mt-2">Login to access your saved route preferences</p>
     </div>
 
-    <form action="/login" method="POST" class="bg-white/5 border border-white/10 rounded-3xl p-8 shadow-2xl backdrop-blur">
+    <form id="auth-form" action="/login" method="POST" novalidate class="bg-white/5 border border-white/10 rounded-3xl p-8 shadow-2xl backdrop-blur">
+      {% if notice %}<div role="status" class="mb-5 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 text-emerald-200 px-4 py-3 text-sm">{{ notice }}</div>{% endif %}
+      <div id="banner" role="alert" aria-live="assertive">
+        {% if error %}<div class="mb-5 rounded-2xl border border-red-400/50 bg-red-500/10 text-red-200 px-4 py-3 text-sm">
+          {{ error }}{% if errors.email and errors.email.startswith('No account') %} <a href="/register" class="underline font-semibold">Create an account</a>{% endif %}
+        </div>{% endif %}
+      </div>
+
       <div class="mb-5">
-        <label class="block text-sm mb-2 text-slate-300">Email</label>
-        <input name="email" type="email" required
-               class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-white/10 outline-none focus:border-emerald-400" />
+        <label for="email" class="block text-sm mb-2 text-slate-300">Email</label>
+        <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" value="{{ form.email or '' }}"
+               aria-describedby="email-err" aria-invalid="{{ 'true' if errors.email else 'false' }}"
+               class="w-full px-4 py-3 rounded-2xl bg-slate-900 border {{ 'border-red-400' if errors.email else 'border-white/10' }} outline-none focus:border-emerald-400" />
+        <p id="email-err" class="text-sm text-red-300 mt-2">{{ errors.email or '' }}</p>
       </div>
 
       <div class="mb-6">
-        <label class="block text-sm mb-2 text-slate-300">Password</label>
-        <input name="password" type="password" required
-               class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-white/10 outline-none focus:border-emerald-400" />
+        <label for="password" class="block text-sm mb-2 text-slate-300">Password</label>
+        <div class="relative">
+          <input id="password" name="password" type="password" autocomplete="current-password"
+                 aria-describedby="password-err" aria-invalid="{{ 'true' if errors.password else 'false' }}"
+                 class="w-full px-4 py-3 pr-20 rounded-2xl bg-slate-900 border {{ 'border-red-400' if errors.password else 'border-white/10' }} outline-none focus:border-emerald-400" />
+          <button type="button" id="toggle-pw" aria-pressed="false" class="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-2 text-sm text-slate-300">Show</button>
+        </div>
+        <p id="password-err" class="text-sm text-red-300 mt-2">{{ errors.password or '' }}</p>
       </div>
 
-      <button type="submit"
-              class="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-semibold">
-        Login
-      </button>
+      <button id="submit" type="submit" class="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-semibold disabled:opacity-60">Login</button>
+      <p id="wait" role="status" class="text-sm text-slate-400 mt-3 text-center min-h-[1.25rem]"></p>
 
-      <p class="text-sm text-slate-400 mt-5 text-center">
+      <p class="text-sm text-slate-400 mt-3 text-center">
         New user? <a href="/register" class="text-emerald-300 font-semibold">Register here</a>
       </p>
     </form>
   </div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id), form = $('auth-form'), btn = $('submit');
+  const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+  const rules = {
+    email: v => !v.trim() ? 'Please enter your email address.' : (EMAIL.test(v.trim()) ? '' : "That doesn't look like a valid email. Example: name@gmail.com"),
+    password: v => v ? '' : 'Please enter your password.'
+  };
+  function show(name, msg) {
+    const input = $(name), err = $(name + '-err');
+    err.textContent = msg; input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    input.classList.toggle('border-red-400', !!msg); input.classList.toggle('border-white/10', !msg);
+    return !msg;
+  }
+  Object.keys(rules).forEach(n => $(n).addEventListener('blur', () => $(n).value && show(n, rules[n]($(n).value))));
+  Object.keys(rules).forEach(n => $(n).addEventListener('input', () => $(n + '-err').textContent && show(n, rules[n]($(n).value))));
+  $('toggle-pw').onclick = e => { const p = $('password'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; e.target.textContent = on ? 'Hide' : 'Show'; e.target.setAttribute('aria-pressed', on); };
+  form.addEventListener('submit', e => {
+    const bad = Object.keys(rules).filter(n => !show(n, rules[n]($(n).value)));
+    if (bad.length) { e.preventDefault(); $(bad[0]).focus(); return; }
+    btn.disabled = true; btn.textContent = 'Signing in…';
+    setTimeout(() => { $('wait').textContent = 'Still working. The free server can take up to a minute to respond. Please wait.'; }, 6000);
+  });
+  addEventListener('pageshow', () => { btn.disabled = false; btn.textContent = 'Login'; $('wait').textContent = ''; });
+  const first = ['email', 'password'].find(n => $(n + '-err').textContent); if (first) $(first).focus();
+})();
+</script>
 </body>
 </html>
